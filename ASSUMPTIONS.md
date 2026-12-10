@@ -33,6 +33,7 @@ All data is synthetic. ★ = the assumptions most likely to flip a decision; the
 | E6 | Pricing works only from a *nearby* surplus site. A drop fee's extra revenue from non-switchers is ignored (conservative). | — | Pricing is slightly undervalued |
 | E7 | A spare truck above the buffer earns $0 this week | — | That's the branch manager's dispute |
 | E9 | HQ pays haul and incentive costs centrally | — | Charging the receiving branch would make branches resist taking trucks: the same incentive problem in reverse |
+| E10 | "Nearby" (needed for pricing) means the short site is close to where customers bound for the surplus site end their trips, e.g. the same metro, about 15 miles. It's a hand-set yes/no flag. Distance isn't modeled, and the synthetic haul costs aren't proportional to distance (Lakeside → Downtown is "nearby" but costs more to haul than Lakeside → Northgate). | — | In production, haul cost and "nearby" both come from real distances, which Motorq location and trip data provide |
 | E8 | Transfer credit to the sending site: a proposed policy, not a fact | 50% | Changes who gains, not the network total |
 
 ## The method
