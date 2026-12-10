@@ -134,14 +134,21 @@ for r in recs:
             st.warning(note)
         left, right = st.columns([3, 2])
         with left:
+            possible = [o for o in r["options"] if o["feasible"]]
+            ruled_out = [o for o in r["options"] if not o["feasible"]]
             opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
                                   "cost per truck $": o["cost_per_truck"],
-                                  "net per truck $": None if not o.get("route", True)
-                                  else (0 if o["action"] == "do nothing" else v - o["cost_per_truck"]),
+                                  "net per truck $": 0 if o["action"] == "do nothing" else v - o["cost_per_truck"],
                                   "net value $": round(o["net"]),
-                                  "possible": "yes" if o["feasible"] else f"no: {o['reason']}"} for o in r["options"]])
-            st.caption(f"net per truck = ${v:,.0f} rental value − cost per truck · net value = trucks × net per truck")
+                                  "": "✓ recommended" if o is c else ""} for o in possible])
+            st.markdown("**Options that can happen**")
             st.dataframe(opts, hide_index=True, width="stretch")
+            st.caption(f"net per truck = ${v:,.0f} rental value − cost per truck · net value = trucks × net per truck")
+            if ruled_out:
+                with st.expander(f"Considered and ruled out ({len(ruled_out)})"):
+                    for o in ruled_out:
+                        where = f" from {o['source_name']}" if o["source_name"] else ""
+                        st.write(f"- **{o['action']}**{where}: {o['reason']}")
             st.info(f"**What would change this answer:** {r['break_even']['text']}")
         with right:
             facts = explain.facts(r, cfg)
