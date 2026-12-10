@@ -135,8 +135,12 @@ for r in recs:
         left, right = st.columns([3, 2])
         with left:
             opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
-                                  "$ per truck": o["cost_per_truck"], "net value $": round(o["net"]),
+                                  "cost per truck $": o["cost_per_truck"],
+                                  "net per truck $": None if not o.get("route", True)
+                                  else (0 if o["action"] == "do nothing" else v - o["cost_per_truck"]),
+                                  "net value $": round(o["net"]),
                                   "possible": "yes" if o["feasible"] else f"no: {o['reason']}"} for o in r["options"]])
+            st.caption(f"net per truck = ${v:,.0f} rental value − cost per truck · net value = trucks × net per truck")
             st.dataframe(opts, hide_index=True, width="stretch")
             st.info(f"**What would change this answer:** {r['break_even']['text']}")
         with right:

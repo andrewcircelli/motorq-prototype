@@ -26,7 +26,7 @@ All data is synthetic. ★ = the assumptions most likely to flip a decision; the
 | # | Assumption | Default | If wrong |
 |---|---|---|---|
 | E1 ★ | Value of a recovered rental: revenue net of customers who'd rebook anyway | $150 | Lower → doing nothing wins more often |
-| E2 | Safety buffer: trucks a site always keeps | 2 | — |
+| E2 | Safety buffer: trucks a site always keeps. It only protects **sending** sites: a site at gap 0 (like Parkview) is below its buffer but isn't flagged short. | 2 | Treating the buffer as a target would flag more sites as short and need more trucks |
 | E3 ★ | Haul cost per truck, by route (× a multiplier) | $70–$380 | Higher → pricing or doing nothing wins |
 | E4 ★ | **Pricing response rate**: share of one-way customers who take the incentive | 25% | **The biggest unknown.** Revenue management can test it with a price trial. |
 | E5 | Incentive, paid only to customers who switch | $40 | — |

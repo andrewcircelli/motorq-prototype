@@ -63,7 +63,7 @@ def positions(sites, buffer):
     return df
 
 
-def options_for(site, short, routes, surplus, pool, cfg, names=None):
+def options_for(site, short, routes, surplus, pool, cfg, names=None, gaps=None):
     """All options for one short site, given what's still available at each source site.
 
     surplus and pool are dicts: spare trucks and redirectable one-way returns per source site.
@@ -71,6 +71,7 @@ def options_for(site, short, routes, surplus, pool, cfg, names=None):
     """
     v = cfg["value_per_rental"]
     names = names or {}
+    gaps = gaps or {}
     opts = []
     for _, r in routes[routes["to_site"] == site].iterrows():
         src = r["from_site"]
@@ -80,8 +81,12 @@ def options_for(site, short, routes, surplus, pool, cfg, names=None):
         label = f"{src} {names.get(src, '')}".strip()
         cost = r["haul_cost"] * cfg["haul_cost_multiplier"]
         if spare <= 0:
+            if src in gaps and gaps[src] - cfg["buffer"] <= 0:
+                why = f"{label} needs its trucks: gap {gaps[src]:g}, buffer {cfg['buffer']} → 0 spare"
+            else:
+                why = f"{label}'s spare trucks already went to other sites"
             opts.append({"action": "haul", "source": src, "source_name": label, "trucks": 0, "net": 0.0,
-                         "cost_per_truck": cost, "feasible": False, "reason": f"{label} has no trucks above its buffer"})
+                         "cost_per_truck": cost, "feasible": False, "reason": why})
         else:
             k = min(short, spare)
             opts.append({"action": "haul", "source": src, "source_name": label, "trucks": k, "net": k * (v - cost),
@@ -152,12 +157,13 @@ def plan(sites, routes, cfg):
     surplus = dict(zip(pos["site"], pos["surplus"]))
     pool = dict(zip(pos["site"], pos["oneway_in"]))
     names = dict(zip(pos["site"], pos["name"]))
+    gaps = dict(zip(pos["site"], pos["gap"]))
     waiting = {r["site"]: r["short"] for _, r in pos.iterrows() if r["short"] > 0}
     recs = []
     while waiting:
         candidates = []
         for site, short in sorted(waiting.items()):
-            opts = options_for(site, short, routes, surplus, pool, cfg, names)
+            opts = options_for(site, short, routes, surplus, pool, cfg, names, gaps)
             b = best(opts)
             per_truck = b["net"] / b["trucks"] if b["trucks"] else 0
             candidates.append((per_truck, site, short, b, opts))
