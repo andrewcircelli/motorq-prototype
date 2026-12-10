@@ -214,6 +214,27 @@ def branch_view(result, cfg):
     return pd.DataFrame(rows.values())
 
 
+def reconcile(result, cfg):
+    """Who ends up with what, adding up to the network total.
+
+    Sites: rentals recovered, minus credit paid (receivers) or plus credit received (senders).
+    HQ: pays all haul and incentive costs centrally (assumption E9).
+    The rows sum to summary()["net_value"]; the credit only moves value between sites.
+    """
+    view = branch_view(result, cfg)
+    view = view[(view["trucks_in"] > 0) | (view["trucks_out"] > 0)]
+    rows = [{"who": f"{r.site} {r.name}",
+             "how": (f"{r.trucks_in:g} trucks in, ${r.trucks_in * cfg['value_per_rental']:,.0f} recovered" if r.trucks_in else
+                     f"{r.trucks_out:g} spare trucks sent") +
+                    (f", credit received ${r.credit:,.0f}" if r.credit else "") +
+                    (f", credit paid ${r.trucks_in * cfg['value_per_rental'] - r.rental_value:,.0f}" if r.trucks_in else ""),
+             "amount": r.rental_value + r.credit} for r in view.itertuples()]
+    spend = result["summary"]["spend"]
+    rows.append({"who": "HQ", "how": "pays all haul and incentive costs", "amount": -spend})
+    rows.append({"who": "Network total", "how": "= the plan's gain over doing nothing", "amount": sum(r["amount"] for r in rows)})
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     # Headless run, the same call a nightly job would make: uv run python logic.py
     sites, routes, cfg = load()

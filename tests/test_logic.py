@@ -98,3 +98,14 @@ def test_network_totals_and_credit_is_a_transfer():
     view = logic.branch_view(result, CFG).set_index("site")
     assert view.loc["D", "credit"] == pytest.approx(600)  # 8 trucks x $150 x 50%
     assert view["rental_value"].sum() + view["credit"].sum() == pytest.approx(8 * 150)
+
+
+def test_reconcile_adds_up_to_the_network_total():
+    for share in [0, 0.5, 1]:
+        cfg = {**CFG, "credit_share": share}
+        result = logic.plan(SITES, ROUTES, cfg)
+        table = logic.reconcile(result, cfg).set_index("who")
+        assert table.loc["HQ", "amount"] == pytest.approx(-620)  # 6 x $90 + 2 x $40
+        assert table.loc["Network total", "amount"] == pytest.approx(580)  # same at any credit share
+    table = logic.reconcile(run(), CFG).set_index("who")
+    assert "$900 recovered, credit paid $450" in table.loc["A Northgate", "how"]  # 6 x $150; 50% of it

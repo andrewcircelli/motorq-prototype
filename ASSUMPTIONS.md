@@ -32,6 +32,7 @@ All data is synthetic. ★ = the assumptions most likely to flip a decision; the
 | E5 | Incentive, paid only to customers who switch | $40 | — |
 | E6 | Pricing works only from a *nearby* surplus site. A drop fee's extra revenue from non-switchers is ignored (conservative). | — | Pricing is slightly undervalued |
 | E7 | A spare truck above the buffer earns $0 this week | — | That's the branch manager's dispute |
+| E9 | HQ pays haul and incentive costs centrally | — | Charging the receiving branch would make branches resist taking trucks: the same incentive problem in reverse |
 | E8 | Transfer credit to the sending site: a proposed policy, not a fact | 50% | Changes who gains, not the network total |
 
 ## The method

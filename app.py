@@ -172,12 +172,10 @@ for r in recs:
 
 # ---- 3. Who gains, who gives ----
 st.header("3 · Network view vs. branch view")
-view = logic.branch_view(result, cfg)
-view = view[(view["trucks_in"] > 0) | (view["trucks_out"] > 0)]
-st.dataframe(view.rename(columns={"rental_value": "own rental value $", "credit": "credit received $"}),
-             hide_index=True, width="stretch")
-st.caption(f"Sending sites give up only trucks above their buffer (assumed to earn $0 this week) and get a credit. "
-           f"The credit moves value between sites; the network total stays ${s['net_value']:,.0f}.")
+st.dataframe(logic.reconcile(result, cfg).rename(columns={"amount": "$"}), hide_index=True, width="stretch")
+st.caption(f"Sending sites give up only trucks above their buffer (assumed to earn $0 this week) and are credited "
+           f"{cfg['credit_share']:.0%} of the rentals those trucks earn elsewhere. The credit moves value between "
+           f"sites; it never changes the network total. HQ pays haul and incentive costs centrally.")
 
 # ---- Decision log ----
 st.header("Decision log")
