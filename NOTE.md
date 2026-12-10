@@ -27,6 +27,7 @@ A new **Action Hub action type, "rebalance"**: a ranked decision queue, not a ch
 On the synthetic network: 12 trucks short ($1,800 at risk). The plan recovers 8 for a net $580. One site is deliberately left alone, because a $380 haul for a $150 rental doesn't pay.
 
 **Deliberately left out:**
+- **Uncertainty over the week (the biggest limit):** the prototype makes one decision from a snapshot. Customers may not take the incentive, and bookings cancel after a haul is ordered. The real system is a loop: decide, watch what actually happens through Motorq vehicle data (where one-way trucks land, which trucks sit idle), and re-decide nightly. Motorq's data is most valuable in that loop.
 - **Distance:** haul costs and "nearby" are hand-set, not computed from miles. In production, Motorq location data provides both.
 - **Vehicle classes and day-level timing:** they double the inputs without changing the method.
 - **Mixing levers at one site:** price first, then haul the remainder. It's the next step.
