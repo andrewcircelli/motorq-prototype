@@ -113,7 +113,7 @@ code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 <tr><td>Site position, options, allocation, break-even</td><td class="code">Code</td><td>Every step has an exact answer. Money decisions have to be auditable and repeatable.</td><td>Unit tests on hand-checked cases, including one where doing nothing wins and one where a move is impossible</td></tr>
 <tr><td>Approval routing and decision log</td><td class="code">Code</td><td>It's the consequential step. It routes to whoever owns the lever.</td><td>Each entry records who approved, when, and the inputs it was based on</td></tr>
 <tr><td>Explanation for each reader</td><td class="ai">AI</td><td>One decision, read against three different metrics. The model writes it readably for each audience.</td><td>Every number must match a computed fact, and the text must name the chosen option. If either fails, the template is shown instead. Offline evaluation on fixed scenarios is scored by code.</td></tr>
-<tr><td>What-if assistant</td><td class="ai">AI, with tools</td><td>Open questions ("why not haul from C?") don't fit fixed controls.</td><td>Read-only tools, a 4-step limit, numbers taken only from tool output. A set of golden questions is scored on tool choice and arguments.</td></tr>
+<tr><td>What-if assistant (next step, not built)</td><td class="ai">AI, with tools</td><td>Open questions ("why not haul from C?") don't fit fixed controls.</td><td>Read-only tools, a 4-step limit, numbers taken only from tool output. A set of golden questions is scored on tool choice and arguments.</td></tr>
 <tr><td>Reading free-text branch notes</td><td class="ai">AI, next step</td><td>"Lot full" or "event this weekend" should adjust demand.</td><td>Not built: it changes inputs, so it needs its own extraction and review step first</td></tr>
 </tbody></table></div>
 </section>
@@ -126,7 +126,7 @@ code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 <li>Intervention engine: one interface for every lever, ranked by net value</li>
 <li>Allocation (greedy now, a linear program once the network is large) and break-evens</li>
 <li>Number checker, evaluation harness, approval log, outcome tracking</li>
-<li>Assistant tool definitions over the engine</li></ul></div>
+<li>Assistant tool definitions over the engine (next step)</li></ul></div>
 <div class="card site"><h3>Fitted per customer</h3><ul>
 <li>Demand connector to their reservation system: an export first, an API later</li>
 <li>Config file: sites, routes and haul costs, levers, buffers, credit policy, approval roles</li>
@@ -162,7 +162,7 @@ const N=[
  ['opt',1,196,'core','Options per short site','haul · price · do nothing'],
  ['alloc',2,196,'core','Network allocation','greedy now, LP at scale'],
  ['queue',3,196,'core','Ranked queue','net $, with break-evens'],
- ['ast',0,296,'core','What-if assistant','engine as read-only tools',1],
+ ['ast',0,296,'core','What-if assistant','next step, not built',1],
  ['eval',1,296,'core','Eval harness','fixed scenarios, code scores'],
  ['exp',2,296,'core','Explanation writer','one decision, three readers',1],
  ['chk',3,296,'core','Number checker','mismatch → template'],

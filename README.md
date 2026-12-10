@@ -58,7 +58,7 @@ uv sync
 cp .env.example .env              # optional: add ANTHROPIC_API_KEY; without it the app uses templates
 uv run streamlit run app.py       # the app
 uv run python logic.py            # the engine headless, as a nightly job would call it
-uv run pytest                     # 19 tests, no API key needed
+uv run pytest                     # 21 tests, no API key needed
 uv run python evals/run_eval.py   # offline evaluation of the AI explanations (needs the key)
 ```
 
