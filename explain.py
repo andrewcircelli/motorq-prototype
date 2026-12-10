@@ -24,7 +24,7 @@ def facts(rec, cfg):
         "site": f"{rec['site']} {rec['name']}",
         "action": c["action"],
         "action_words": {"haul": "haul", "pricing": "pricing incentive", "do nothing": "do nothing"}[c["action"]],
-        "source_site": c["source"],
+        "source_site": c["source_name"],
         "trucks_short": rec["short"],
         "trucks_recovered": c["trucks"],
         "still_short": rec["still_short"],
@@ -41,7 +41,7 @@ def facts(rec, cfg):
 
 def available(rec):
     """Levers that have a route to this site, even if the source has no trucks left right now."""
-    return sorted({o["action"] for o in rec["options"] if o["action"] != "do nothing"})
+    return sorted({o["action"] for o in rec["options"] if o["action"] != "do nothing" and o.get("route", True)})
 
 
 def template(f):

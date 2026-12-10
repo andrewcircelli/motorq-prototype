@@ -63,34 +63,41 @@ def positions(sites, buffer):
     return df
 
 
-def options_for(site, short, routes, surplus, pool, cfg):
+def options_for(site, short, routes, surplus, pool, cfg, names=None):
     """All options for one short site, given what's still available at each source site.
 
     surplus and pool are dicts: spare trucks and redirectable one-way returns per source site.
     Infeasible options are kept, with a reason, so the user can see why they weren't chosen.
     """
     v = cfg["value_per_rental"]
+    names = names or {}
     opts = []
     for _, r in routes[routes["to_site"] == site].iterrows():
         src = r["from_site"]
         if src not in surplus:
             continue  # source site was excluded or isn't in the data
         spare = surplus[src]
+        label = f"{src} {names.get(src, '')}".strip()
         cost = r["haul_cost"] * cfg["haul_cost_multiplier"]
         if spare <= 0:
-            opts.append({"action": "haul", "source": src, "trucks": 0, "net": 0.0, "cost_per_truck": cost,
-                         "feasible": False, "reason": f"{src} has no trucks above its buffer"})
+            opts.append({"action": "haul", "source": src, "source_name": label, "trucks": 0, "net": 0.0,
+                         "cost_per_truck": cost, "feasible": False, "reason": f"{label} has no trucks above its buffer"})
         else:
             k = min(short, spare)
-            opts.append({"action": "haul", "source": src, "trucks": k, "net": k * (v - cost), "cost_per_truck": cost,
-                         "feasible": True, "reason": ""})
+            opts.append({"action": "haul", "source": src, "source_name": label, "trucks": k, "net": k * (v - cost),
+                         "cost_per_truck": cost, "feasible": True, "reason": ""})
         if r["nearby"] == "yes":
             k = min(short, spare, cfg["response_rate"] * pool[src])
-            opts.append({"action": "pricing", "source": src, "trucks": round(k, 2), "net": k * (v - cfg["incentive"]),
-                         "cost_per_truck": cfg["incentive"], "feasible": k > 0,
-                         "reason": "" if k > 0 else f"{src} has nothing left to redirect", "pool": pool[src]})
-    opts.append({"action": "do nothing", "source": "", "trucks": 0, "net": 0.0, "cost_per_truck": 0,
-                 "feasible": True, "reason": ""})
+            opts.append({"action": "pricing", "source": src, "source_name": label, "trucks": round(k, 2),
+                         "net": k * (v - cfg["incentive"]), "cost_per_truck": cfg["incentive"], "feasible": k > 0,
+                         "reason": "" if k > 0 else f"{label} has nothing left to redirect", "pool": pool[src]})
+    if not any(o["action"] == "pricing" for o in opts):
+        # Shown so the user sees pricing was considered. route=False: the lever doesn't exist at this site.
+        opts.append({"action": "pricing", "source": "", "source_name": "", "trucks": 0, "net": 0.0,
+                     "cost_per_truck": cfg["incentive"], "feasible": False, "route": False,
+                     "reason": "no site with spare trucks is near enough to redirect returns"})
+    opts.append({"action": "do nothing", "source": "", "source_name": "", "trucks": 0, "net": 0.0,
+                 "cost_per_truck": 0, "feasible": True, "reason": ""})
     return opts
 
 
@@ -150,12 +157,13 @@ def plan(sites, routes, cfg):
     while waiting:
         candidates = []
         for site, short in sorted(waiting.items()):
-            opts = options_for(site, short, routes, surplus, pool, cfg)
+            opts = options_for(site, short, routes, surplus, pool, cfg, names)
             b = best(opts)
             per_truck = b["net"] / b["trucks"] if b["trucks"] else 0
             candidates.append((per_truck, site, short, b, opts))
         candidates.sort(key=lambda c: (-c[0], c[1]))  # most value per truck first; site name breaks ties
         per_truck, site, short, chosen, opts = candidates[0]
+        spare_before = surplus[chosen["source"]] if chosen["source"] else None
         if chosen["action"] != "do nothing":
             surplus[chosen["source"]] -= chosen["trucks"]
             if chosen["action"] == "pricing":
@@ -163,6 +171,7 @@ def plan(sites, routes, cfg):
         v = cfg["value_per_rental"]
         recs.append({
             "site": site, "name": names[site], "short": short, "chosen": chosen, "options": opts,
+            "order": len(recs) + 1, "per_truck": per_truck, "spare_before": spare_before,
             "still_short": round(short - chosen["trucks"], 2),
             "cost_of_nothing": short * v,
             "owner": {"haul": "Ops", "pricing": "Revenue mgmt", "do nothing": "Ops"}[chosen["action"]],

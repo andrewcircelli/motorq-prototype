@@ -83,7 +83,7 @@ for x in result["excluded"]:
 
 # ---- 2. What should we do ----
 st.header("2 · What should we do")
-chart = pd.DataFrame([{"site": f"{r['site']} {r['name']}", "option": f"{o['action']} {o['source']}".strip(),
+chart = pd.DataFrame([{"site": f"{r['site']} {r['name']}", "option": f"{o['action']} {o['source_name']}".strip(),
                        "net value ($)": o["net"] if o["feasible"] else 0}
                       for r in recs for o in r["options"]])
 if not chart.empty:
@@ -93,18 +93,48 @@ if not chart.empty:
 else:
     st.success("No site is short this week. Doing nothing is the right call.")
 
+spare_at_start = dict(zip(result["positions"]["site"], result["positions"]["surplus"]))
+
+
+def shared_source_note(r):
+    """Explain any spare trucks that sites decided earlier already took from this site's sources."""
+    notes = []
+    for src in sorted({o["source"] for o in r["options"] if o["source"]}):
+        earlier = [x for x in recs if x["order"] < r["order"] and x["chosen"]["source"] == src and x["chosen"]["trucks"]]
+        if not earlier:
+            continue
+        label = next(o["source_name"] for o in r["options"] if o["source"] == src)
+        taken = ", ".join(f"{x['name']} took {x['chosen']['trucks']:g} ({x['chosen']['action']}, "
+                          f"${x['per_truck']:,.0f} per truck)" for x in earlier)
+        left = spare_at_start[src] - sum(x["chosen"]["trucks"] for x in earlier)
+        notes.append(f"{label} had {spare_at_start[src]:g} spare. Decided first because they earn more per truck: "
+                     f"{taken}. That left {left:g} for {r['name']}"
+                     + (f" (${r['per_truck']:,.0f} per truck here)." if r["per_truck"] else "."))
+    return notes
+
+
 for r in recs:
     c = r["chosen"]
-    verb = {"haul": f"Haul {c['trucks']:g} trucks from {c['source']}",
-            "pricing": f"Offer incentive: redirect {c['trucks']:g} one-way returns from {c['source']}",
+    v = cfg["value_per_rental"]
+    verb = {"haul": f"Haul {c['trucks']:g} trucks from {c['source_name']}",
+            "pricing": f"Offer incentive: redirect {c['trucks']:g} one-way returns from {c['source_name']}",
             "do nothing": "Do nothing"}[c["action"]]
     with st.container(border=True):
-        st.subheader(f"{r['site']} {r['name']} · {verb} · net ${c['net']:,.0f}")
-        st.write(f"Short {r['short']:g} · still short after: {r['still_short']:g} · "
-                 f"cost of doing nothing ${r['cost_of_nothing']:,.0f} · **needs approval from: {r['owner']}**")
+        st.subheader(f"{r['site']} {r['name']} · {verb}")
+        st.caption(f"Short {r['short']:g} trucks · needs approval from: {r['owner']}")
+        if c["action"] == "do nothing":
+            st.markdown(f"**Without action:** lose ${r['cost_of_nothing']:,.0f} in rentals. "
+                        f"**No option recovers more than it costs**, so accept the shortfall.")
+        else:
+            recovered, spend = c["trucks"] * v, c["trucks"] * v - c["net"]
+            st.markdown(f"**Without action:** lose ${r['cost_of_nothing']:,.0f} in rentals. "
+                        f"**With this plan:** recover ${recovered:,.0f}, spend ${spend:,.0f} → "
+                        f"**${c['net']:,.0f} better off.** Still short after: {r['still_short']:g}.")
+        for note in shared_source_note(r):
+            st.warning(note)
         left, right = st.columns([3, 2])
         with left:
-            opts = pd.DataFrame([{"option": o["action"], "from": o["source"], "trucks": o["trucks"],
+            opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
                                   "$ per truck": o["cost_per_truck"], "net value $": round(o["net"]),
                                   "possible": "yes" if o["feasible"] else f"no: {o['reason']}"} for o in r["options"]])
             st.dataframe(opts, hide_index=True, width="stretch")
