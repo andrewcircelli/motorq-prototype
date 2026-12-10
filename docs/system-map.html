@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet rebalancing system map</title>
+<meta name="claude:search" content="A one-page system map for a truck-rental fleet rebalancing application built on a connected-vehicle data platform. It shows data sources, a shared decision engine, where AI is and isn't used, the people who use it, and which parts are reusable across customers versus fitted to each site. Styled like a newspaper explainer with a swim-lane architecture diagram and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* VOICE work: a technical explainer shown to an engineering and business audience
+   IDEA a newspaper graphics-desk explainer: one big annotated system diagram, then ruled tables
+   PICTURE swim-lane map: Motorq platform / common core / per customer, people on the right, AI tagged in red
+   COLOUR white, ink #121212, red #e3120b for AI, slate #2e6f8e for the reusable core, pale panels; night #10191e
+   TYPE Source Serif 4 600 headlines + Inter text
+   LAYOUT red tab, finding as headline full width, diagram full width under it, then two-column sections stacking under 760px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5a6266,#9fb0b8);
+--rule:light-dark(#d5dadd,#2a3a42);--red:light-dark(#e3120b,#ff5a4e);--slate:light-dark(#2e6f8e,#7cbbd8);
+--core:light-dark(#e3ecf0,#173240);--mq:light-dark(#eeeeee,#202a30);--panel:light-dark(#f3f7f9,#152229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.tab{display:inline-block;background:var(--red);color:#fff;font:600 13px Inter,sans-serif;padding:6px 12px;margin-top:28px}
+h1{font:600 clamp(30px,4.2vw,48px)/1.08 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:14px 0 10px;max-width:22ch;text-wrap:balance}
+.dek{font-size:18px;color:var(--mute);max-width:68ch;margin:0 0 18px}
+h2{font:600 26px/1.15 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+section{border-top:1px solid var(--rule);padding:30px 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--mute);margin:6px 0 10px;align-items:center}
+.sw{display:inline-block;width:22px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:2px}
+.pill{display:inline-block;background:var(--red);color:#fff;font:700 11px Inter;padding:1px 6px;border-radius:3px;margin-right:6px}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figure svg{display:block;width:100%;min-width:940px;height:auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:90ch}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.card{background:var(--panel);border-top:3px solid var(--rule);padding:16px 18px}
+.card.core{border-top-color:var(--slate)}.card.site{border-top-color:var(--ink)}
+.card h3{font:600 16px Inter;margin:0 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:600}
+.ai{color:var(--red);font-weight:700}.code{color:var(--slate);font-weight:700}
+p{max-width:75ch}
+.note{font-size:14px;color:var(--mute);border-top:1px solid var(--rule);padding:18px 0 40px}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+@media(max-width:760px){.cols,.cols2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-weight:500}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<span class="tab">Design proposal · rebalancing on Motorq</span>
+<h1>Motorq knows where every truck is. The customer knows where they're needed.</h1>
+<p class="dek">A shared decision engine joins the two and ranks hauling, pricing and doing nothing by net dollars. Code decides, AI explains and answers what-ifs, and the person who owns each lever approves it.</p>
+
+<div class="legend">
+<span><i class="sw" style="background:var(--mq)"></i>Motorq platform, exists today</span>
+<span><i class="sw" style="background:var(--core);outline:1.5px solid var(--slate)"></i>Common core: built once, reused</span>
+<span><i class="sw" style="outline:1.5px dashed var(--ink)"></i>Fitted per customer</span>
+<span><span class="pill">AI</span>Model call, always checked by code</span>
+</div>
+<figure>
+<div class="scroll"><svg id="map" viewBox="0 0 1200 610" role="img" aria-label="System map. Motorq vehicle signals and the customer's demand and config feed a shared decision engine that ranks actions. A model writes explanations that a code checker verifies, and an assistant calls the engine as read-only tools. People in the Fleet Portal approve actions, which are logged and tracked for outcomes."></svg></div>
+<figcaption>Everything without a red tag is plain code. The model sees only facts the engine has already computed, and it never sets a number, a status or an approval. Outcome tracking feeds the per-customer assumptions, so the engine gets calibrated by the customer's real results over time.</figcaption>
+</figure>
+
+<section>
+<h2>How it fits Motorq's offering</h2>
+<div class="cols">
+<div class="card"><h3>What Motorq already has</h3><ul>
+<li>Data from 25+ automaker clouds, with no installed hardware</li>
+<li>One normalized schema: location, status, odometer, fault codes, trips, idle time</li>
+<li>Geofences, so a truck's GPS position becomes "at Branch B"</li>
+<li>Fleet Portal, and Fuse: Action Hub "ranks issues by cost"; Assistant answers questions</li></ul></div>
+<div class="card core"><h3>What this adds to the platform</h3><ul>
+<li>A new Action Hub action type: <b>rebalance</b>, ranked by net value against doing nothing</li>
+<li>A generic intervention engine: any lever that reports cost, value recovered and feasibility can be plugged in and ranked</li>
+<li>Break-evens: "how sure are we?" answered as a number</li>
+<li>A checker, an evaluation harness and an approval log any Fuse feature can reuse</li></ul></div>
+<div class="card site"><h3>What each customer brings</h3><ul>
+<li>Demand: reservations and one-way bookings. <b>Motorq doesn't have this today.</b></li>
+<li>Economics: revenue per rental, haul costs, which pricing levers exist</li>
+<li>Policy: safety buffers, transfer credit to the sending branch, who approves what</li>
+<li>Their own results, which calibrate the response-rate assumption</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2>Who uses it, and how it's invoked</h2>
+<p>It's a decision queue, not a chatbot. A nightly run fills the queue for the next 7 days. Changing an assumption recomputes it immediately. The assistant is there for questions the queue doesn't answer.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Person</th><th>What they see</th><th>What they decide</th><th>Measured on</th><th>Why they'd trust it</th></tr></thead>
+<tbody>
+<tr><td>Regional ops planner (HQ)</td><td>Ranked network queue, with haul options and their net dollars</td><td>Approves hauls</td><td>Network rental days recovered, haul spend</td><td>Every number traces back to inputs they can edit</td></tr>
+<tr><td>Revenue management</td><td>Pricing options, and the response rate where pricing beats hauling</td><td>Approves pricing actions; owns the response-rate assumption</td><td>Revenue and yield</td><td>Their claim becomes a break-even they can test</td></tr>
+<tr><td>Branch manager</td><td>Their own branch's gain or loss, and the transfer credit</td><td>Nothing to approve; sees the impact before it happens</td><td>Own utilization and revenue</td><td>An idle truck sent elsewhere earns them credit instead of a penalty</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Where AI is used, and where it deliberately isn't</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Component</th><th>How</th><th>Why</th><th>How it's checked</th></tr></thead>
+<tbody>
+<tr><td>Site position, options, allocation, break-even</td><td class="code">Code</td><td>Every step has an exact answer. Money decisions have to be auditable and repeatable.</td><td>Unit tests on hand-checked cases, including one where doing nothing wins and one where a move is impossible</td></tr>
+<tr><td>Approval routing and decision log</td><td class="code">Code</td><td>It's the consequential step. It routes to whoever owns the lever.</td><td>Each entry records who approved, when, and the inputs it was based on</td></tr>
+<tr><td>Explanation for each reader</td><td class="ai">AI</td><td>One decision, read against three different metrics. The model writes it readably for each audience.</td><td>Every number must match a computed fact, and the text must name the chosen option. If either fails, the template is shown instead. Offline evaluation on fixed scenarios is scored by code.</td></tr>
+<tr><td>What-if assistant</td><td class="ai">AI, with tools</td><td>Open questions ("why not haul from C?") don't fit fixed controls.</td><td>Read-only tools, a 4-step limit, numbers taken only from tool output. A set of golden questions is scored on tool choice and arguments.</td></tr>
+<tr><td>Reading free-text branch notes</td><td class="ai">AI, next step</td><td>"Lot full" or "event this weekend" should adjust demand.</td><td>Not built: it changes inputs, so it needs its own extraction and review step first</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>The second customer should be cheaper than the first</h2>
+<div class="cols2">
+<div class="card core"><h3>Common core: platform or shared machinery</h3><ul>
+<li>Fleet position from Motorq signals and geofences</li>
+<li>Intervention engine: one interface for every lever, ranked by net value</li>
+<li>Allocation (greedy now, a linear program once the network is large) and break-evens</li>
+<li>Number checker, evaluation harness, approval log, outcome tracking</li>
+<li>Assistant tool definitions over the engine</li></ul></div>
+<div class="card site"><h3>Fitted per customer</h3><ul>
+<li>Demand connector to their reservation system: an export first, an API later</li>
+<li>Config file: sites, routes and haul costs, levers, buffers, credit policy, approval roles</li>
+<li>Onboarding: map lots to geofences, check data quality in the feeds</li>
+<li>Pilot in one region, calibrate the response rate, train the approvers</li></ul></div>
+</div>
+<p>The aim is that the next rental or equipment fleet needs a connector, a config file and a calibration pilot, not new decision logic. What we learn in the field feeds back as new lever types in the core.</p>
+</section>
+
+<section>
+<h2>What the data looks like</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Dataset</th><th>Owner</th><th>Fields</th><th>Access: production / prototype</th></tr></thead>
+<tbody>
+<tr><td>Vehicles</td><td>Motorq</td><td><code>vehicle_id, class, site, status, idle_days, odometer, fault_codes</code></td><td>Platform API / <code>data/vehicles.csv</code></td></tr>
+<tr><td>Demand, next 7 days</td><td>Customer</td><td><code>site, pickups, oneway_in, oneway_out</code></td><td>Nightly export or API / <code>data/demand.csv</code></td></tr>
+<tr><td>Config</td><td>Customer</td><td><code>revenue_per_rental, routes(cost, transit_days), buffer, drop_fee, discount, response_rate, credit_share</code></td><td>Admin settings / <code>data/config.json</code> and sidebar</td></tr>
+</tbody></table></div>
+</section>
+
+<p class="note">This is a proposed design for a time-boxed prototype that uses synthetic data. What's said here about Motorq's platform is inferred from its public Fuse product pages, not from knowledge of its internal systems.</p>
+</div>
+
+<script>
+{
+const C=[30,250,470,690],W=190,H=54;
+const N=[
+ ['oem',0,80,'mq','OEM clouds','25+ brands, no hardware'],
+ ['norm',1,80,'mq','Normalize + derive','one schema across brands'],
+ ['sig',2,80,'mq','Vehicle signals','location, status, idle days'],
+ ['portal',3,80,'mq','Fleet Portal + Fuse','Action Hub, Assistant'],
+ ['pos',0,196,'core','Site position','supply vs 7-day demand'],
+ ['opt',1,196,'core','Options per short site','haul · price · do nothing'],
+ ['alloc',2,196,'core','Network allocation','greedy now, LP at scale'],
+ ['queue',3,196,'core','Ranked queue','net $, with break-evens'],
+ ['ast',0,296,'core','What-if assistant','engine as read-only tools',1],
+ ['eval',1,296,'core','Eval harness','fixed scenarios, code scores'],
+ ['exp',2,296,'core','Explanation writer','one decision, three readers',1],
+ ['chk',3,296,'core','Number checker','mismatch → template'],
+ ['out',2,386,'core','Outcome tracking','did moved trucks rent?'],
+ ['appr',3,386,'core','Approval + log','routed to the lever owner'],
+ ['conn',0,510,'site','Demand connector','their reservation export'],
+ ['cfg',1,510,'site','Site config','costs, levers, credit, roles'],
+ ['onb',2,510,'site','Site onboarding','geofence lots, check feeds'],
+ ['pilot',3,510,'site','Pilot + training','one region, then expand']];
+const E=[
+ [[[220,107],[250,107]]],[[[440,107],[470,107]]],
+ [[[565,134],[565,152],[170,152],[170,196]],'where each truck is',367,146,'middle'],
+ [[[220,221],[250,221]]],[[[440,221],[470,221]]],[[[660,221],[690,221]]],
+ [[[785,196],[785,134]],'ranked actions',793,170,'start'],
+ [[[880,107],[920,107]]],
+ [[[125,296],[125,246]],'tool calls',133,276,'start',0,1],
+ [[[250,321],[220,321]],'',0,0,'',1],[[[440,321],[470,321]],'',0,0,'',1],
+ [[[720,246],[720,270],[565,270],[565,296]],'computed facts only',642,264,'middle'],
+ [[[660,321],[690,321]]],[[[880,321],[920,321]]],
+ [[[920,411],[880,411]]],[[[690,411],[660,411]]],
+ [[[565,436],[565,455],[455,455],[455,537],[440,537]],'calibrates assumptions',448,496,'end'],
+ [[[30,537],[14,537]],'',0,0,'',0,0,1],
+ [[[345,564],[345,584],[14,584],[14,221],[30,221]],'demand, costs, levers',22,420,'start']];
+const P=[[80,'Regional ops planner','Approves hauls','Measured on network','rental days and haul spend'],
+ [240,'Revenue management','Approves pricing actions','Owns the response-rate','assumption'],
+ [400,'Branch manager','Sees own impact + credit','Measured on own','utilization and revenue']];
+let s='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>';
+const lane=(y,h,f,l)=>`<rect x="0" y="${y}" width="900" height="${h}" style="fill:${f}" opacity=".45"/><text x="30" y="${y+18}" font-size="12" font-weight="700" style="fill:var(--mute)">${l}</text>`;
+s+=lane(36,120,'var(--mq)','Motorq today')+lane(168,284,'var(--panel)','Common core')+lane(462,138,'transparent','Per customer');
+s+='<line x1="0" y1="462" x2="900" y2="462" style="stroke:var(--rule)"/>';
+for(const [id,c,y,k,t,sub,ai] of N){const x=C[c];
+ const st=k==='mq'?'fill:var(--mq);stroke:var(--rule)':k==='core'?'fill:var(--core);stroke:var(--slate);stroke-width:1.5':'fill:var(--bg);stroke:var(--ink);stroke-dasharray:5 4;stroke-width:1.3';
+ s+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="4" style="${st}"/><text x="${x+12}" y="${y+23}" font-size="14" font-weight="600" style="fill:var(--ink)">${t}</text><text x="${x+12}" y="${y+42}" font-size="12" style="fill:var(--mute)">${sub}</text>`;
+ if(ai)s+=`<rect x="${x+W-36}" y="${y+8}" width="28" height="18" rx="3" style="fill:var(--red)"/><text x="${x+W-22}" y="${y+21}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">AI</text>`;}
+for(const [pts,l,lx,ly,a,dash,both,nohead] of E){
+ s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" style="stroke:var(--ink)" stroke-width="1.4" opacity=".75" ${dash?'stroke-dasharray="4 4"':''} ${nohead?'':'marker-end="url(#ah)"'} ${both?'marker-start="url(#ah)"':''}/>`;
+ if(l)s+=`<text x="${lx}" y="${ly}" font-size="12" text-anchor="${a}" style="fill:var(--mute);stroke:var(--bg);stroke-width:4px">${l}</text>`;}
+s+=`<rect x="920" y="36" width="270" height="564" rx="4" style="fill:var(--panel);stroke:var(--rule)"/><text x="936" y="60" font-size="12" font-weight="700" style="fill:var(--mute)">People, in the Fleet Portal</text>`;
+for(const [y,t,a,b,c] of P){s+=`<rect x="936" y="${y}" width="238" height="128" rx="4" style="fill:var(--bg);stroke:var(--rule)"/><text x="952" y="${y+28}" font-size="15" font-weight="700" style="fill:var(--ink)">${t}</text><text x="952" y="${y+56}" font-size="13" style="fill:var(--ink)">${a}</text><text x="952" y="${y+84}" font-size="13" style="fill:var(--mute)">${b}</text><text x="952" y="${y+102}" font-size="13" style="fill:var(--mute)">${c}</text>`;}
+s+='<text x="345" y="286" font-size="12" text-anchor="middle" style="fill:var(--mute)">scores both</text><text x="952" y="566" font-size="13" style="fill:var(--mute)">Approve / reject goes to the log</text>';
+document.getElementById('map').innerHTML=s;
+}
+</script>
+</body>
+</html>

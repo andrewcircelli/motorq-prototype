@@ -1,0 +1,8 @@
+{
+  "value_per_rental": 150,
+  "buffer": 2,
+  "incentive": 40,
+  "response_rate": 0.25,
+  "haul_cost_multiplier": 1.0,
+  "credit_share": 0.5
+}

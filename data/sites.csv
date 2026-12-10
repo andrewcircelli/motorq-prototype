@@ -1,0 +1,8 @@
+site,name,trucks_available,pickups,oneway_in,oneway_out
+A,Northgate,4,9,1,4
+B,Downtown,6,8,2,3
+C,Hillcrest,5,5,0,1
+D,Lakeside,9,5,8,2
+E,Westfield,7,,2,1
+F,Riverside,7,3,1,1
+G,Parkview,6,6,2,2

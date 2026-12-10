@@ -1,0 +1,5 @@
+from_site,to_site,haul_cost,nearby
+D,A,90,no
+G,A,70,no
+D,B,120,yes
+F,C,380,no
