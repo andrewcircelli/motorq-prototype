@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Rebalancing truck rentals: one-page note</title>
+<style>
+@page{size:Letter;margin:0.55in 0.6in}
+:root{--bg:#fff;--ink:#121212;--mute:#555d61;--rule:#cfd5d8;--red:#e3120b;--slate:#2e6f8e;--core:#e3ecf0;--mq:#eeeeee;--panel:#f3f7f9}
+body{font:9.6pt/1.38 -apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);margin:0}
+h1{font:600 17pt/1.1 Georgia,serif;margin:0 0 3pt}
+h2{font:700 10.2pt/1.2 -apple-system,Arial,sans-serif;margin:8pt 0 2pt;color:var(--slate)}
+p{margin:0 0 4pt}ul{margin:0 0 4pt;padding-left:14pt}li{margin:0 0 1.5pt}
+.meta{color:var(--mute);font-size:8.6pt;margin-bottom:6pt;border-bottom:1.5pt solid var(--red);padding-bottom:4pt}
+a{color:var(--slate);text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:2pt 0 4pt;font-size:9pt}
+td,th{border-bottom:.6pt solid var(--rule);padding:2.5pt 5pt 2.5pt 0;vertical-align:top;text-align:left}
+th{border-bottom:1pt solid var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12pt}
+.page2{break-before:page}
+.legend{display:flex;flex-wrap:wrap;gap:4pt 14pt;font-size:8.4pt;color:var(--mute);margin:4pt 0}
+.sw{display:inline-block;width:16pt;height:9pt;vertical-align:-1pt;margin-right:4pt;border-radius:1.5pt}
+.pill{display:inline-block;background:var(--red);color:#fff;font:700 7.5pt Arial;padding:0 4pt;border-radius:2pt;margin-right:4pt}
+svg{width:100%;height:auto;display:block}
+svg text{paint-order:stroke}
+.story li{margin-bottom:2pt}
+.small{font-size:8.4pt;color:var(--mute)}
+</style></head><body>
+<h1>Rebalancing truck rentals: one-page note</h1>
+<div class="meta">Andrew Circelli · Live app: <a href="https://motorq-rebalance.streamlit.app/">motorq-rebalance.streamlit.app</a> · Code: <a href="https://github.com/andrewcircelli/motorq-prototype">github.com/andrewcircelli/motorq-prototype</a> · <b>All data is synthetic</b>: figures show how the tool behaves, not customer results.</div>
+
+<h2>The real problem</h2>
+<p>The symptom is trucks in the wrong place. The underlying problem is that <b>nobody compares the three responses (haul, price, do nothing) in the same unit, dollars</b>, so each group defaults to the lever its own metric rewards. The three groups share a goal (fewer lost rental days at the lowest cost) and differ in <b>what they're measured on</b>. HQ wants central decisions. Revenue management's "pricing is cheaper" is a <i>testable claim</i>, not a conflict with HQ. The branch manager raises a measurement problem: losing even an idle truck hurts their numbers. The real tension is <b>the network metric vs. the branch metric.</b></p>
+<p><b>Key assumptions</b> (full list in the repo): supply = Motorq vehicle status by geofence; demand = the customer's reservations, next 7 days. One vehicle class. A spare truck above a safety buffer earns $0 this week. HQ pays haul and incentive costs. The pricing response rate (25%) is the biggest unknown, so the tool shows it as a break-even instead of hiding it.</p>
+
+<h2>What I built</h2>
+<p>A new <b>Action Hub action type, "rebalance"</b>: a ranked decision queue, not a chatbot. For each short site:</p>
+<ul>
+<li>It values haul, pricing incentive and do nothing as <b>dollars better than doing nothing</b>, recommends the best, and shares scarce spare trucks across sites (most value per truck first).</li>
+<li>It tells the decision as a short story ("needs 13, has 5, 8 short, each truck moved is $60 better…") and states the number that would flip it ("pricing beats hauling while ≥10% of customers respond").</li>
+<li>It shows each branch's gain next to the network total, with a proposed <b>transfer credit</b> to the sending branch. That answers the branch manager without changing the network result.</li>
+<li>Approval goes to the lever's owner (Ops or revenue management) and is logged with its inputs. Nothing executes.</li>
+</ul>
+<p>Synthetic network: 12 trucks short ($1,800 at risk). The plan cuts the cost to $1,220, <b>$580 better than doing nothing</b>. One site is deliberately left alone: a $380 haul for a $150 rental doesn't pay.</p>
+
+<h2>What I left out, and why</h2>
+<ul>
+<li><b>Uncertainty over the week (the biggest limit).</b> It decides once from a snapshot, but customers may decline the incentive and bookings cancel. The real system is a loop: decide, watch where trucks actually go (Motorq vehicle data), re-decide nightly. That loop is where Motorq's data is worth most.</li>
+<li><b>Distance, vehicle classes, day-level timing:</b> hand-set costs and one 7-day window keep every number traceable by hand.</li>
+<li><b>Mixing levers at one site, and an optimizer:</b> greedy gets the same answer here and can be followed step by step.</li>
+<li><b>A chat assistant, auth, a database:</b> the sliders already answer what-ifs, deterministically.</li>
+</ul>
+
+<h2>Deterministic logic vs. AI</h2>
+<table><tr><th style="width:36%">Where</th><th>Why</th></tr>
+<tr><td><b>Code:</b> positions, options, allocation, break-evens, approvals</td><td>Every step has an exact answer. Money decisions must be repeatable, auditable and testable (21 tests).</td></tr>
+<tr><td><b>AI:</b> one explanation in three framings (HQ, branch, revenue management)</td><td>The conflict is about framing: one decision read against three metrics. The template is the fallback, so AI improves the text but is never a dependency.</td></tr></table>
+<p><b>The model never produces a number anyone acts on.</b> It sees only computed facts, and code checks its text: every number must be a computed fact, it must name the chosen action, and it can't mention a lever that doesn't exist at that site (a rule added after a real failure in the build). Otherwise the template is shown, labeled as such. Offline evaluation, scored by code: 92% → 86% after a prompt change that backfired → <b>94%</b>; the remaining failures were real errors, and the checker caught them.</p>
+<p><b>Reuse:</b> the engine, break-evens, checker, evaluation and approval log are common core; each new customer needs a reservation connector, a config file and a calibration pilot. <b>Next:</b> run nightly on live Motorq data, pilot one region, track whether moved trucks rented.</p>
+
+<div class="page2">
+<h1>Appendix: the design</h1>
+<div class="meta">How the prototype fits Motorq's platform, where AI is and isn't used, and what's reused for the next customer.</div>
+<div class="legend">
+<span><i class="sw" style="background:var(--mq)"></i>Motorq platform today</span>
+<span><i class="sw" style="background:var(--core);outline:1pt solid var(--slate)"></i>Common core: build once, reuse</span>
+<span><i class="sw" style="outline:1pt dashed var(--ink)"></i>Fitted per customer</span>
+<span><span class="pill">AI</span>Model call, always checked by code</span>
+</div>
+<svg id="map" viewBox="0 0 1200 610" role="img" aria-label="System map"></svg>
+<p class="small">Everything without a red tag is plain code. The model sees only facts the engine computed, and never sets a number, a status or an approval. Outcome tracking feeds the per-customer assumptions, so the engine is calibrated by real results over time. The what-if assistant is the next step, not built.</p>
+
+<div class="cols" style="margin-top:8pt">
+<div>
+<h2>Worked example: Northgate (as the app shows it)</h2>
+<ol class="story">
+<li>This week Northgate needs <b>13 trucks</b>: 9 for round trips, 4 for one-way customers who won't return them.</li>
+<li>It will have <b>5</b>: 4 on the lot now, plus 1 one-way drop-off.</li>
+<li>So it's <b>8 short</b>. At $150 a rental, <b>doing nothing loses $1,200</b>.</li>
+<li>Lakeside has 8 trucks it won't need. A haul costs $90 and saves a $150 rental: <b>$60 better per truck</b>.</li>
+<li>Downtown also wanted Lakeside's trucks and gets $110 per truck with a $40 incentive, so it went first and took 2.</li>
+<li><b>Result: 6 × $60 = $360 better than doing nothing.</b> Northgate is still 2 short.</li>
+</ol>
+<p class="small">Flips if: hauling cost more than $150 per truck. Approver: Ops.</p>
+</div>
+<div>
+<h2>Who uses it</h2>
+<table><tr><th>Person</th><th>Sees</th><th>Decides</th></tr>
+<tr><td>Regional ops (HQ)</td><td>Ranked network queue</td><td>Approves hauls</td></tr>
+<tr><td>Revenue management</td><td>Pricing break-even</td><td>Approves incentives; owns the response rate</td></tr>
+<tr><td>Branch manager</td><td>Own impact + credit</td><td>Nothing to approve; sees it first</td></tr></table>
+<h2>How it runs</h2>
+<p>Production: a nightly job on Motorq's platform reads vehicle status (supply) and the customer's reservations (demand) and fills the Action Hub queue. Prototype: the same engine behind a Streamlit page; every assumption is a slider and everything recomputes.</p>
+</div></div>
+</div>
+<script>
+{
+const C=[30,250,470,690],W=190,H=54;
+const N=[
+ ['oem',0,80,'mq','OEM clouds','25+ brands, no hardware'],
+ ['norm',1,80,'mq','Normalize + derive','one schema across brands'],
+ ['sig',2,80,'mq','Vehicle signals','location, status, idle days'],
+ ['portal',3,80,'mq','Fleet Portal + Fuse','Action Hub, Assistant'],
+ ['pos',0,196,'core','Site position','supply vs 7-day demand'],
+ ['opt',1,196,'core','Options per short site','haul · price · do nothing'],
+ ['alloc',2,196,'core','Network allocation','greedy now, LP at scale'],
+ ['queue',3,196,'core','Ranked queue','net $, with break-evens'],
+ ['ast',0,296,'core','What-if assistant','next step, not built',1],
+ ['eval',1,296,'core','Eval harness','fixed scenarios, code scores'],
+ ['exp',2,296,'core','Explanation writer','one decision, three readers',1],
+ ['chk',3,296,'core','Number checker','mismatch → template'],
+ ['out',2,386,'core','Outcome tracking','did moved trucks rent?'],
+ ['appr',3,386,'core','Approval + log','routed to the lever owner'],
+ ['conn',0,510,'site','Demand connector','their reservation export'],
+ ['cfg',1,510,'site','Site config','costs, levers, credit, roles'],
+ ['onb',2,510,'site','Site onboarding','geofence lots, check feeds'],
+ ['pilot',3,510,'site','Pilot + training','one region, then expand']];
+const E=[
+ [[[220,107],[250,107]]],[[[440,107],[470,107]]],
+ [[[565,134],[565,152],[170,152],[170,196]],'where each truck is',367,146,'middle'],
+ [[[220,221],[250,221]]],[[[440,221],[470,221]]],[[[660,221],[690,221]]],
+ [[[785,196],[785,134]],'ranked actions',793,170,'start'],
+ [[[880,107],[920,107]]],
+ [[[125,296],[125,246]],'tool calls',133,276,'start',0,1],
+ [[[250,321],[220,321]],'',0,0,'',1],[[[440,321],[470,321]],'',0,0,'',1],
+ [[[720,246],[720,270],[565,270],[565,296]],'computed facts only',642,264,'middle'],
+ [[[660,321],[690,321]]],[[[880,321],[920,321]]],
+ [[[920,411],[880,411]]],[[[690,411],[660,411]]],
+ [[[565,436],[565,455],[455,455],[455,537],[440,537]],'calibrates assumptions',448,496,'end'],
+ [[[30,537],[14,537]],'',0,0,'',0,0,1],
+ [[[345,564],[345,584],[14,584],[14,221],[30,221]],'demand, costs, levers',22,420,'start']];
+const P=[[80,'Regional ops planner','Approves hauls','Measured on network','rental days and haul spend'],
+ [240,'Revenue management','Approves pricing actions','Owns the response-rate','assumption'],
+ [400,'Branch manager','Sees own impact + credit','Measured on own','utilization and revenue']];
+let s='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>';
+const lane=(y,h,f,l)=>`<rect x="0" y="${y}" width="900" height="${h}" style="fill:${f}" opacity=".45"/><text x="30" y="${y+18}" font-size="12" font-weight="700" style="fill:var(--mute)">${l}</text>`;
+s+=lane(36,120,'var(--mq)','Motorq today')+lane(168,284,'var(--panel)','Common core')+lane(462,138,'transparent','Per customer');
+s+='<line x1="0" y1="462" x2="900" y2="462" style="stroke:var(--rule)"/>';
+for(const [id,c,y,k,t,sub,ai] of N){const x=C[c];
+ const st=k==='mq'?'fill:var(--mq);stroke:var(--rule)':k==='core'?'fill:var(--core);stroke:var(--slate);stroke-width:1.5':'fill:var(--bg);stroke:var(--ink);stroke-dasharray:5 4;stroke-width:1.3';
+ s+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="4" style="${st}"/><text x="${x+12}" y="${y+23}" font-size="14" font-weight="600" style="fill:var(--ink)">${t}</text><text x="${x+12}" y="${y+42}" font-size="12" style="fill:var(--mute)">${sub}</text>`;
+ if(ai)s+=`<rect x="${x+W-36}" y="${y+8}" width="28" height="18" rx="3" style="fill:var(--red)"/><text x="${x+W-22}" y="${y+21}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">AI</text>`;}
+for(const [pts,l,lx,ly,a,dash,both,nohead] of E){
+ s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" style="stroke:var(--ink)" stroke-width="1.4" opacity=".75" ${dash?'stroke-dasharray="4 4"':''} ${nohead?'':'marker-end="url(#ah)"'} ${both?'marker-start="url(#ah)"':''}/>`;
+ if(l)s+=`<text x="${lx}" y="${ly}" font-size="12" text-anchor="${a}" style="fill:var(--mute);stroke:var(--bg);stroke-width:4px">${l}</text>`;}
+s+=`<rect x="920" y="36" width="270" height="564" rx="4" style="fill:var(--panel);stroke:var(--rule)"/><text x="936" y="60" font-size="12" font-weight="700" style="fill:var(--mute)">People, in the Fleet Portal</text>`;
+for(const [y,t,a,b,c] of P){s+=`<rect x="936" y="${y}" width="238" height="128" rx="4" style="fill:var(--bg);stroke:var(--rule)"/><text x="952" y="${y+28}" font-size="15" font-weight="700" style="fill:var(--ink)">${t}</text><text x="952" y="${y+56}" font-size="13" style="fill:var(--ink)">${a}</text><text x="952" y="${y+84}" font-size="13" style="fill:var(--mute)">${b}</text><text x="952" y="${y+102}" font-size="13" style="fill:var(--mute)">${c}</text>`;}
+s+='<text x="345" y="286" font-size="12" text-anchor="middle" style="fill:var(--mute)">scores both</text><text x="952" y="566" font-size="13" style="fill:var(--mute)">Approve / reject goes to the log</text>';
+document.getElementById('map').innerHTML=s;
+}
+</script>
+</body></html>
