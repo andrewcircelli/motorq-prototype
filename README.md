@@ -2,6 +2,8 @@
 
 > **All data is synthetic.** Numbers show how the tool behaves, not customer results.
 
+**Live app: https://motorq-rebalance.streamlit.app/**
+
 A truck rental company loses rental days because one-way rentals drain some branches and pile trucks up at others. This prototype turns data they already have into a decision. For each short branch, it compares **haul, price, or do nothing** in dollars, recommends the best option, shows the number that would change its mind, and shows what it costs the branch giving up trucks. A person approves; nothing executes.
 
 The one-page note is [NOTE.md](NOTE.md). The system map is [docs/system-map.html](docs/system-map.html).

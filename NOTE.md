@@ -2,6 +2,8 @@
 
 *All data is synthetic. Figures show how the tool behaves, not customer results.*
 
+**Live app:** https://motorq-rebalance.streamlit.app/ · **Code:** https://github.com/andrewcircelli/motorq-prototype
+
 ## The real problem
 
 The visible symptom is trucks in the wrong place. The underlying problem is that **nobody compares the three responses (haul, price, do nothing) in the same unit, dollars**, so each group defaults to the lever its own metric rewards. HQ, branches and revenue management don't disagree on the goal (fewer lost rental days at the lowest cost). They differ in **what they're measured on**:
