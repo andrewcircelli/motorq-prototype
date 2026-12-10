@@ -16,7 +16,8 @@ All data is synthetic. ★ = the assumptions most likely to flip a decision; the
 | # | Assumption | If wrong |
 |---|---|---|
 | D1 | Supply (`trucks_available`) is Motorq vehicle status, summed per site by geofence | — |
-| D2 | Demand (pickups and one-way flows over the next 7 days) comes from the customer's reservation system. Motorq doesn't have it. | This connector is the main per-customer cost |
+| D2 | Demand comes from the customer's reservation system (Motorq doesn't have it): one-way arrivals, one-way departures, and trucks needed for round trips, over the next 7 days from today's run (rolling, rerun nightly) | This connector is the main per-customer cost |
+| D5 | Round trips leave and come back, so they count once: trucks needed on the busiest day. One-way departures leave for good. Gap = on lot + arriving − leaving − round-trip need. | If round trips are long, the busiest-day number understates need |
 | D3 | One vehicle class | A pickup can't replace a 26-foot box truck; class is the next dimension |
 | D4 | One 7-day window; every haul arrives in time | A day-level model can make a haul too late |
 

@@ -57,9 +57,27 @@ k[1].metric("Rental value at risk", f"${s['revenue_at_risk']:,.0f}")
 k[2].metric("Trucks recovered by the plan", f"{s['trucks_recovered']:g}")
 k[3].metric("Net value of the plan", f"${s['net_value']:,.0f}", help="Rental value recovered minus haul and incentive costs.")
 
-pos = result["positions"][["site", "name", "trucks_available", "oneway_in", "pickups", "oneway_out", "gap", "short", "surplus", "status"]]
+st.subheader("Where each site ends up over the next 7 days")
+st.caption("Window: the next 7 days from today's run. In production this reruns nightly (rolling). "
+           "Read each row left to right: it's one subtraction.")
+p = result["positions"]
+pos = pd.DataFrame({
+    "site": p["site"] + " " + p["name"],
+    "on lot now": p["on_lot"],
+    "+ one-way arriving": p["oneway_in"],
+    "− one-way leaving": p["oneway_out"],
+    "− needed for round trips": p["round_trip_need"],
+    "= gap": p["gap"],
+    "spare above buffer": p["surplus"],
+    "in plain words": [
+        f"{r.on_lot:g} + {r.oneway_in:g} − {r.oneway_out:g} − {r.round_trip_need:g} = {r.gap:g} → "
+        + (f"{r.short:g} short" if r.short > 0 else f"{r.surplus:g} spare" if r.surplus > 0 else "balanced")
+        for r in p.itertuples()],
+})
 st.dataframe(pos, hide_index=True, width="stretch")
-st.caption("gap = available + one-way in − pickups − one-way out. Surplus counts only trucks above the safety buffer.")
+st.caption("On lot now: Motorq vehicle status by geofence. Arriving / leaving / round trips: customer reservations. "
+           "Round trips leave and come back, so they count once, as trucks needed on the busiest day. "
+           f"Spare = gap minus a safety buffer of {cfg['buffer']} trucks, so a site is never stripped bare.")
 for x in result["excluded"]:
     st.warning(f"Excluded {x['site']} {x['name']}: {x['reason']}. Fix the data feed to include it.")
 

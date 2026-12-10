@@ -24,14 +24,14 @@ def test_position_arithmetic():
 
 def test_missing_data_is_excluded_with_reason():
     excluded = logic.validate(SITES)[1]
-    assert excluded == [{"site": "E", "name": "Westfield", "reason": "missing pickups"}]
+    assert excluded == [{"site": "E", "name": "Westfield", "reason": "missing round_trip_need"}]
 
 
 def test_negative_value_is_excluded_with_reason():
     bad = SITES.copy()
-    bad.loc[bad["site"] == "A", "pickups"] = -3
+    bad.loc[bad["site"] == "A", "round_trip_need"] = -3
     excluded = logic.validate(bad)[1]
-    assert {"site": "A", "name": "Northgate", "reason": "negative pickups"} in excluded
+    assert {"site": "A", "name": "Northgate", "reason": "negative round_trip_need"} in excluded
 
 
 def test_haul_wins_at_A():
@@ -88,7 +88,7 @@ def test_expensive_hauling_makes_doing_nothing_win():
 
 
 def test_zero_demand_produces_no_recommendations():
-    quiet = SITES.assign(pickups=0, oneway_out=0).dropna()
+    quiet = SITES.assign(round_trip_need=0, oneway_out=0).dropna()
     assert logic.plan(quiet, ROUTES, CFG)["recommendations"] == []
 
 

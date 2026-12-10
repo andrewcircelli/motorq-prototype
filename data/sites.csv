@@ -1,4 +1,4 @@
-site,name,trucks_available,pickups,oneway_in,oneway_out
+site,name,on_lot,round_trip_need,oneway_in,oneway_out
 A,Northgate,4,9,1,4
 B,Downtown,6,8,2,3
 C,Hillcrest,5,5,0,1

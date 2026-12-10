@@ -5,7 +5,14 @@ No Streamlit and no model calls in this file, so it can be tested on its own.
 The decision, per short site: haul trucks, pay a pricing incentive, or do nothing.
 Each option is valued in dollars against doing nothing.
 
-    gap      = trucks_available + oneway_in - pickups - oneway_out    (next 7 days)
+Window: the next 7 days from today's run (rolling: a nightly run looks 7 days ahead).
+
+    on_lot           trucks parked at the site now                      (Motorq)
+    oneway_in        one-way rentals that will end here                 (reservations)
+    oneway_out       one-way rentals that start here and won't return   (reservations)
+    round_trip_need  trucks needed for round-trip rentals, busiest day  (reservations)
+
+    gap      = on_lot + oneway_in - oneway_out - round_trip_need
     short    = -gap, if gap < 0
     surplus  = gap - buffer, if above the buffer (never strip a site bare)
 
@@ -20,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 DATA = Path(__file__).parent / "data"
-NUMERIC = ["trucks_available", "pickups", "oneway_in", "oneway_out"]
+NUMERIC = ["on_lot", "round_trip_need", "oneway_in", "oneway_out"]
 
 
 def load(data_dir=DATA):
@@ -49,7 +56,7 @@ def validate(sites):
 def positions(sites, buffer):
     """Each site's 7-day gap, shortfall and spare trucks above its buffer."""
     df = sites.copy()
-    df["gap"] = df["trucks_available"] + df["oneway_in"] - df["pickups"] - df["oneway_out"]
+    df["gap"] = df["on_lot"] + df["oneway_in"] - df["round_trip_need"] - df["oneway_out"]
     df["short"] = (-df["gap"]).clip(lower=0)
     df["surplus"] = (df["gap"] - buffer).clip(lower=0)
     df["status"] = df.apply(lambda r: "short" if r["short"] > 0 else ("surplus" if r["surplus"] > 0 else "balanced"), axis=1)
