@@ -55,7 +55,8 @@ k = st.columns(4)
 k[0].metric("Trucks short, next 7 days", f"{s['trucks_short']:g}")
 k[1].metric("Rental value at risk", f"${s['revenue_at_risk']:,.0f}")
 k[2].metric("Trucks recovered by the plan", f"{s['trucks_recovered']:g}")
-k[3].metric("Net value of the plan", f"${s['net_value']:,.0f}", help="Rental value recovered minus haul and incentive costs.")
+k[3].metric("Plan beats doing nothing by", f"${s['net_value']:,.0f}",
+            help="Total cost this week (rentals lost + haul and incentive spend), doing nothing minus the plan.")
 
 st.subheader("Where each site ends up over the next 7 days")
 st.caption("Window: the next 7 days from today's run. In production this reruns nightly (rolling). "
@@ -84,10 +85,10 @@ for x in result["excluded"]:
 # ---- 2. What should we do ----
 st.header("2 · What should we do")
 chart = pd.DataFrame([{"site": f"{r['site']} {r['name']}", "option": f"{o['action']} {o['source_name']}".strip(),
-                       "net value ($)": o["net"] if o["feasible"] else 0}
+                       "better than doing nothing ($)": o["net"] if o["feasible"] else 0}
                       for r in recs for o in r["options"]])
 if not chart.empty:
-    fig = px.bar(chart, x="net value ($)", y="site", color="option", barmode="group", orientation="h", height=300)
+    fig = px.bar(chart, x="better than doing nothing ($)", y="site", color="option", barmode="group", orientation="h", height=300)
     fig.update_layout(margin=dict(l=0, r=0, t=10, b=0), legend_title_text="")
     st.plotly_chart(fig, width="stretch")
 else:
@@ -139,11 +140,14 @@ for r in recs:
             opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
                                   "cost per truck $": o["cost_per_truck"],
                                   "net per truck $": 0 if o["action"] == "do nothing" else v - o["cost_per_truck"],
-                                  "net value $": round(o["net"]),
+                                  "total cost this week $": round((r["short"] - o["trucks"]) * v + o["trucks"] * o["cost_per_truck"]),
+                                  "better than doing nothing by $": round(o["net"]),
                                   "": "✓ recommended" if o is c else ""} for o in possible])
             st.markdown("**Options that can happen**")
             st.dataframe(opts, hide_index=True, width="stretch")
-            st.caption(f"net per truck = ${v:,.0f} rental value − cost per truck · net value = trucks × net per truck")
+            st.caption(f"total cost this week = trucks still short × ${v:,.0f} lost + trucks moved × cost per truck · "
+                       f"better than doing nothing by = trucks moved × net per truck "
+                       f"(net per truck = ${v:,.0f} − cost per truck)")
             if ruled_out:
                 with st.expander(f"Considered and ruled out ({len(ruled_out)})"):
                     for o in ruled_out:
