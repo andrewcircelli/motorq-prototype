@@ -3,6 +3,7 @@
 Run: uv run streamlit run app.py
 """
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +17,14 @@ import logic
 LOG = Path(__file__).parent / "data" / "decisions.csv"
 
 st.set_page_config(page_title="Rebalance · Action Hub prototype", layout="wide")
+
+# Hosted on Streamlit Cloud, the API key arrives as a secret. Copy it into the environment, where explain.py reads it.
+# Locally there's no secrets file, so the key comes from .env instead.
+try:
+    if "ANTHROPIC_API_KEY" in st.secrets:
+        os.environ.setdefault("ANTHROPIC_API_KEY", st.secrets["ANTHROPIC_API_KEY"])
+except Exception:
+    pass
 
 
 @st.cache_data(show_spinner="Writing explanation…")
