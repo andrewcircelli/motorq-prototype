@@ -89,7 +89,12 @@ st.caption("On lot now: Motorq vehicle status by geofence. Arriving / leaving / 
            "Round trips leave and come back, so they count once, as trucks needed on the busiest day. "
            f"Spare = gap minus a safety buffer of {cfg['buffer']} trucks, so a site is never stripped bare.")
 for x in result["excluded"]:
-    st.warning(f"Excluded {x['site']} {x['name']}: {x['reason']}. Fix the data feed to include it.")
+    plain = {"on_lot": "trucks on the lot", "oneway_in": "one-way arrivals", "oneway_out": "one-way departures",
+             "round_trip_need": "trucks needed for round trips"}
+    problem, fields = x["reason"].split(" ", 1)
+    what = ", ".join(plain.get(f.strip(), f.strip()) for f in fields.split(","))
+    st.warning(f"**{x['name']} is left out of this week's plan:** its reservation data is {problem} ({what}). "
+               f"The tool flags it instead of guessing, so a bad data feed can't produce a bad recommendation.")
 
 # ---- 2. What should we do ----
 st.header("2 · What should we do")
