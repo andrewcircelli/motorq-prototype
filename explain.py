@@ -23,6 +23,7 @@ def facts(rec, cfg):
     return {
         "site": f"{rec['site']} {rec['name']}",
         "action": c["action"],
+        "action_words": {"haul": "haul", "pricing": "pricing incentive", "do nothing": "do nothing"}[c["action"]],
         "source_site": c["source"],
         "trucks_short": rec["short"],
         "trucks_recovered": c["trucks"],
@@ -39,8 +40,8 @@ def facts(rec, cfg):
 
 
 def available(rec):
-    """Levers that exist at this site (a route to a site with spare trucks), whether or not they pay."""
-    return sorted({o["action"] for o in rec["options"] if o["feasible"] and o["action"] != "do nothing"})
+    """Levers that have a route to this site, even if the source has no trucks left right now."""
+    return sorted({o["action"] for o in rec["options"] if o["action"] != "do nothing"})
 
 
 def template(f):
@@ -63,7 +64,8 @@ Write exactly three short paragraphs, starting "HQ:", "Branch:" and "Revenue man
 - HQ cares about network dollars. Branch managers care about their own site's trucks and credit.
   Revenue management cares about when pricing beats hauling.
 - Use ONLY the numbers in the facts below. Do not calculate, round differently, or add new numbers.
-- Say plainly what the recommended action is. Only mention levers listed in levers_available_here.
+- Name the recommended action using the exact words in action_words.
+- Only mention levers listed in levers_available_here.
 - Under 120 words in total.
 
 Facts:

@@ -1,34 +1,41 @@
 # Assumptions
 
-Status: **proposed** = Claude suggested, not yet confirmed · **confirmed** = Andrew agreed.
-Each one says why it's reasonable and what changes if it's wrong. All data is synthetic.
+All data is synthetic. ★ = the assumptions most likely to flip a decision; the app shows a break-even for each.
 
-## Problem and scope
+## The problem
 
-| # | Assumption | Why | If wrong | Status |
-|---|---|---|---|---|
-| P1 | The three stakeholders share one goal (fewer lost rental days at the lowest cost); they differ in priorities and in what they're measured on | Read from their own words: only revenue management proposes a lever | If they truly want different outcomes, this becomes a policy decision for HQ, not a tool | confirmed |
-| P2 | The real conflict is network metric vs. branch metric, not HQ vs. revenue management | If pricing is cheaper, HQ should want it | — | confirmed |
-| P3 | Imbalance is a steady flow from one-way rentals, so pricing (changes the flow) competes with hauling (fixes the stock once) | From the brief | — | proposed |
-| P4 | It's an Action Hub action type ("rebalance"), a decision queue rather than a chatbot | Motorq's Action Hub FAQ already lists rebalancing | — | confirmed |
+| # | Assumption | If wrong |
+|---|---|---|
+| P1 | HQ, branches and revenue management share one goal (fewer lost rental days at the lowest cost). They differ in priorities and in what they're measured on. | It becomes a policy decision for HQ, not a tool |
+| P2 | The real conflict is the network metric vs. the branch metric. HQ vs. revenue management isn't one: if pricing is cheaper, HQ wants it. | — |
+| P3 | Imbalance is a steady flow from one-way rentals. Pricing changes the flow; hauling fixes the stock once. | — |
+| P4 | The output is a decision queue (an Action Hub "rebalance" action type), not a chatbot. | — |
 
-## Data
+## The data
 
-| # | Assumption | Why | If wrong | Status |
-|---|---|---|---|---|
-| D1 | Supply (trucks available per site) comes from Motorq vehicle status and geofences | That's what Motorq has | — | proposed |
-| D2 | Demand (pickups, one-way in/out over the next 7 days) comes from the customer's reservation system; Motorq doesn't have it | Motorq sees vehicles, not bookings | The integration is the main per-customer cost | proposed |
-| D3 | One vehicle class | Time box | A pickup can't replace a 26-foot box truck; class is the next dimension | proposed |
-| D4 | One 7-day horizon, no day-by-day timing | Time box | Day-level timing can make a haul arrive too late | proposed |
+| # | Assumption | If wrong |
+|---|---|---|
+| D1 | Supply (`trucks_available`) is Motorq vehicle status, summed per site by geofence | — |
+| D2 | Demand (pickups and one-way flows over the next 7 days) comes from the customer's reservation system. Motorq doesn't have it. | This connector is the main per-customer cost |
+| D3 | One vehicle class | A pickup can't replace a 26-foot box truck; class is the next dimension |
+| D4 | One 7-day window; every haul arrives in time | A day-level model can make a haul too late |
 
-## Economics (editable in the sidebar)
+## The economics (sidebar, editable)
 
-| # | Assumption | Default | Why | If wrong | Status |
-|---|---|---|---|---|---|
-| E1 | Value of one recovered rental | $150 | Revenue per rental, net of rentals that would rebook anyway | Lower → doing nothing wins more often | proposed |
-| E2 | Safety buffer per site | 2 trucks | Never strip a site bare; covers forecast error | — | proposed |
-| E3 | Haul cost per truck, per route | $90–$400 by route | Varies by distance | Higher → pricing or doing nothing wins | proposed |
-| E4 | Pricing response rate | 25% | **The biggest unknown**; revenue management's whole case depends on it | Shown as a break-even | proposed |
-| E5 | Incentive per redirected customer | $40 | The size of the lever | — | proposed |
-| E6 | A surplus truck above the buffer earns $0 this week | — | It wouldn't have rented anyway | — | proposed |
-| E7 | Transfer credit to the sending site | 50% of the rental's value | A proposed policy, not a fact | — | proposed |
+| # | Assumption | Default | If wrong |
+|---|---|---|---|
+| E1 ★ | Value of a recovered rental: revenue net of customers who'd rebook anyway | $150 | Lower → doing nothing wins more often |
+| E2 | Safety buffer: trucks a site always keeps | 2 | — |
+| E3 ★ | Haul cost per truck, by route (× a multiplier) | $70–$380 | Higher → pricing or doing nothing wins |
+| E4 ★ | **Pricing response rate**: share of one-way customers who take the incentive | 25% | **The biggest unknown.** Revenue management can test it with a price trial. |
+| E5 | Incentive, paid only to customers who switch | $40 | — |
+| E6 | Pricing works only from a *nearby* surplus site. A drop fee's extra revenue from non-switchers is ignored (conservative). | — | Pricing is slightly undervalued |
+| E7 | A spare truck above the buffer earns $0 this week | — | That's the branch manager's dispute |
+| E8 | Transfer credit to the sending site: a proposed policy, not a fact | 50% | Changes who gains, not the network total |
+
+## The method
+
+| # | Assumption | If wrong |
+|---|---|---|
+| M1 | One action per short site: the best single option | Mixing (price first, haul the rest) can recover more; next step |
+| M2 | Greedy allocation: the most value per truck goes first | A linear program is optimal at scale; same answer on this data |
