@@ -84,83 +84,55 @@ for x in result["excluded"]:
 
 # ---- 2. What should we do ----
 st.header("2 · What should we do")
-chart = pd.DataFrame([{"site": f"{r['site']} {r['name']}", "option": f"{o['action']} {o['source_name']}".strip(),
-                       "better than doing nothing ($)": o["net"] if o["feasible"] else 0}
-                      for r in recs for o in r["options"]])
-if not chart.empty:
-    fig = px.bar(chart, x="better than doing nothing ($)", y="site", color="option", barmode="group", orientation="h", height=300)
-    fig.update_layout(margin=dict(l=0, r=0, t=10, b=0), legend_title_text="")
+v = cfg["value_per_rental"]
+if recs:
+    st.markdown("**Cost of each shortfall this week: doing nothing vs. the recommendation** (lost rentals + money spent)")
+    bars = pd.DataFrame(
+        [{"site": r["name"], "choice": "Do nothing", "cost": r["cost_of_nothing"]} for r in recs] +
+        [{"site": r["name"], "choice": "Recommended", "cost": r["cost_of_nothing"] - r["chosen"]["net"]} for r in recs])
+    fig = px.bar(bars, x="site", y="cost", color="choice", barmode="group", text_auto="$,.0f", height=320,
+                 color_discrete_map={"Do nothing": "#b0b7bc", "Recommended": "#2e6f8e"})
+    fig.update_layout(margin=dict(l=0, r=0, t=10, b=0), legend_title_text="", yaxis_title="$ this week", xaxis_title="")
     st.plotly_chart(fig, width="stretch")
+    st.caption(f"The gap between each pair of bars is what the recommendation saves. Together: "
+               f"${s['revenue_at_risk']:,.0f} → ${s['revenue_at_risk'] - s['net_value']:,.0f}, "
+               f"a saving of ${s['net_value']:,.0f}.")
 else:
     st.success("No site is short this week. Doing nothing is the right call.")
 
-spare_at_start = dict(zip(result["positions"]["site"], result["positions"]["surplus"]))
-
-
-def shared_source_note(r):
-    """Explain any spare trucks that sites decided earlier already took from this site's sources."""
-    notes = []
-    for src in sorted({o["source"] for o in r["options"] if o["source"]}):
-        earlier = [x for x in recs if x["order"] < r["order"] and x["chosen"]["source"] == src and x["chosen"]["trucks"]]
-        if not earlier:
-            continue
-        label = next(o["source_name"] for o in r["options"] if o["source"] == src)
-        taken = ", ".join(f"{x['name']} took {x['chosen']['trucks']:g} ({x['chosen']['action']}, "
-                          f"${x['per_truck']:,.0f} per truck)" for x in earlier)
-        left = spare_at_start[src] - sum(x["chosen"]["trucks"] for x in earlier)
-        notes.append(f"{label} had {spare_at_start[src]:g} spare. Decided first because they earn more per truck: "
-                     f"{taken}. That left {left:g} for {r['name']}"
-                     + (f" (${r['per_truck']:,.0f} per truck here)." if r["per_truck"] else "."))
-    return notes
-
-
 for r in recs:
     c = r["chosen"]
-    v = cfg["value_per_rental"]
     verb = {"haul": f"Haul {c['trucks']:g} trucks from {c['source_name']}",
             "pricing": f"Offer incentive: redirect {c['trucks']:g} one-way returns from {c['source_name']}",
             "do nothing": "Do nothing"}[c["action"]]
     with st.container(border=True):
-        st.subheader(f"{r['site']} {r['name']} · {verb}")
-        st.caption(f"Short {r['short']:g} trucks · needs approval from: {r['owner']}")
-        if c["action"] == "do nothing":
-            st.markdown(f"**Without action:** lose ${r['cost_of_nothing']:,.0f} in rentals. "
-                        f"**No option recovers more than it costs**, so accept the shortfall.")
-        else:
-            recovered, spend = c["trucks"] * v, c["trucks"] * v - c["net"]
-            st.markdown(f"**Without action:** lose ${r['cost_of_nothing']:,.0f} in rentals. "
-                        f"**With this plan:** recover ${recovered:,.0f}, spend ${spend:,.0f} → "
-                        f"**${c['net']:,.0f} better off.** Still short after: {r['still_short']:g}.")
-        for note in shared_source_note(r):
-            st.warning(note)
+        st.subheader(f"{r['name']}: {verb}")
         left, right = st.columns([3, 2])
         with left:
-            possible = [o for o in r["options"] if o["feasible"]]
-            ruled_out = [o for o in r["options"] if not o["feasible"]]
-            opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
-                                  "cost per truck $": o["cost_per_truck"],
-                                  "net per truck $": 0 if o["action"] == "do nothing" else v - o["cost_per_truck"],
-                                  "total cost this week $": round((r["short"] - o["trucks"]) * v + o["trucks"] * o["cost_per_truck"]),
-                                  "better than doing nothing by $": round(o["net"]),
-                                  "": "✓ recommended" if o is c else ""} for o in possible])
-            st.markdown("**Options that can happen**")
-            st.dataframe(opts, hide_index=True, width="stretch")
-            st.caption(f"total cost this week = trucks still short × ${v:,.0f} lost + trucks moved × cost per truck · "
-                       f"better than doing nothing by = trucks moved × net per truck "
-                       f"(net per truck = ${v:,.0f} − cost per truck)")
-            if ruled_out:
-                with st.expander(f"Considered and ruled out ({len(ruled_out)})"):
-                    for o in ruled_out:
-                        where = f" from {o['source_name']}" if o["source_name"] else ""
-                        st.write(f"- **{o['action']}**{where}: {o['reason']}")
+            st.markdown("\n".join(f"{i}. {line}" for i, line in enumerate(logic.story(r, result, cfg), 1)))
             st.info(f"**What would change this answer:** {r['break_even']['text']}")
+            st.caption(f"Needs approval from: {r['owner']}")
         with right:
             facts = explain.facts(r, cfg)
             text, source, problems = cached_explanation(json.dumps(facts, sort_keys=True, default=str), use_ai)
-            st.markdown(f"**Why** · _{source}_")
+            st.markdown(f"**For each reader** · _{source}_")
             st.write(text)
             if problems:
                 st.caption("Check found: " + "; ".join(problems))
+        with st.expander("Show the math: every option considered"):
+            possible = [o for o in r["options"] if o["feasible"]]
+            opts = pd.DataFrame([{"option": o["action"], "from": o["source_name"], "trucks": o["trucks"],
+                                  "cost per truck $": o["cost_per_truck"],
+                                  "net per truck $": 0 if o["action"] == "do nothing" else v - o["cost_per_truck"],
+                                  "total cost this week $": round(r["cost_of_nothing"] - o["net"]),
+                                  "better than doing nothing by $": round(o["net"]),
+                                  "": "✓ recommended" if o is c else ""} for o in possible])
+            st.dataframe(opts, hide_index=True, width="stretch")
+            st.caption(f"net per truck = ${v:,.0f} − cost per truck · better than doing nothing by = trucks × net per truck · "
+                       f"total cost this week = lost rentals + money spent")
+            for o in [o for o in r["options"] if not o["feasible"]]:
+                where = f" from {o['source_name']}" if o["source_name"] else ""
+                st.write(f"- Ruled out: **{o['action']}**{where}: {o['reason']}")
         a, b, _ = st.columns([1, 1, 4])
         for col, decision in [(a, "approve"), (b, "reject")]:
             if col.button(decision.capitalize(), key=f"{decision}-{r['site']}"):

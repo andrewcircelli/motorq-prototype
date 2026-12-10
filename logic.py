@@ -214,6 +214,55 @@ def branch_view(result, cfg):
     return pd.DataFrame(rows.values())
 
 
+def story(rec, result, cfg):
+    """The recommendation as numbered plain sentences, every number filled in by code."""
+    v = cfg["value_per_rental"]
+    p = result["positions"].set_index("site").loc[rec["site"]]
+    spare0 = dict(zip(result["positions"]["site"], result["positions"]["surplus"]))
+    c, name = rec["chosen"], rec["name"]
+    need, have = p["round_trip_need"] + p["oneway_out"], p["on_lot"] + p["oneway_in"]
+    lines = [
+        f"This week {name} needs **{need:g} trucks**: {p['round_trip_need']:g} for customers who bring them back, "
+        f"{p['oneway_out']:g} for one-way customers who don't.",
+        f"It will have **{have:g}**: {p['on_lot']:g} on the lot now, plus {p['oneway_in']:g} dropped off by one-way customers.",
+        f"So it's **{rec['short']:g} short**. Each missing truck is a lost ${v:,.0f} rental, "
+        f"so **doing nothing loses ${rec['cost_of_nothing']:,.0f}**.",
+    ]
+    src = c["source"] or next((o["source"] for o in rec["options"] if o["source"]), "")
+    src_name = next((o["source_name"] for o in rec["options"] if o["source"] == src), "")
+    if c["action"] == "haul":
+        lines.append(f"{src_name} has {spare0[src]:g} trucks it won't need. Moving one costs ${c['cost_per_truck']:,.0f} "
+                     f"and saves a ${v:,.0f} rental, so **each truck moved is ${v - c['cost_per_truck']:,.0f} better** "
+                     f"than doing nothing.")
+    elif c["action"] == "pricing":
+        lines.append(f"{src_name} is nearby and has {spare0[src]:g} trucks it won't need. Paying a one-way customer "
+                     f"${c['cost_per_truck']:,.0f} to return here instead saves a ${v:,.0f} rental, so **each truck is "
+                     f"${v - c['cost_per_truck']:,.0f} better**. We expect {cfg['response_rate']:.0%} of the "
+                     f"{c['pool']:g} customers heading to {src_name} to accept: **{c['trucks']:g} trucks**.")
+    earlier = [x for x in result["recommendations"]
+               if x["order"] < rec["order"] and src and x["chosen"]["source"] == src and x["chosen"]["trucks"]]
+    for x in earlier:
+        lines.append(f"{x['name']} also wanted {src_name}'s trucks and gets more per truck "
+                     f"(${x['per_truck']:,.0f} vs. ${v - c['cost_per_truck']:,.0f} here), so it went first and took "
+                     f"{x['chosen']['trucks']:g}." if c["action"] != "do nothing" else
+                     f"{x['name']} also wanted {src_name}'s trucks, gets more per truck, and took {x['chosen']['trucks']:g}.")
+    if c["action"] == "do nothing":
+        paying = [o for o in rec["options"] if o["feasible"] and o["action"] != "do nothing"]
+        if paying:
+            o = min(paying, key=lambda o: o["cost_per_truck"])
+            how = {"haul": "hauling", "pricing": "an incentive"}[o["action"]]
+            lines.append(f"The only option is {how} from {o['source_name']} at ${o['cost_per_truck']:,.0f} per "
+                         f"truck, more than the ${v:,.0f} rental it saves.")
+        else:
+            lines.append("No site has a truck left to send.")
+        lines.append("**Result: do nothing** and accept the shortfall.")
+    else:
+        lines.append(f"**Result: {c['trucks']:g} trucks × ${c['net'] / c['trucks']:,.0f} = ${c['net']:,.0f} better than "
+                     f"doing nothing.** " + (f"{name} is still {rec['still_short']:g} short." if rec["still_short"] > 0
+                                             else f"{name} is fully covered."))
+    return lines
+
+
 def reconcile(result, cfg):
     """Who ends up with what, adding up to the network total.
 

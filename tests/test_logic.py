@@ -109,3 +109,11 @@ def test_reconcile_adds_up_to_the_network_total():
         assert table.loc["Network total", "amount"] == pytest.approx(580)  # same at any credit share
     table = logic.reconcile(run(), CFG).set_index("who")
     assert "$900 recovered, credit paid $450" in table.loc["A Northgate", "how"]  # 6 x $150; 50% of it
+
+
+def test_northgate_story_has_the_hand_checked_numbers():
+    result = run()
+    text = " ".join(logic.story(rec(result, "A"), result, CFG))
+    for phrase in ["needs **13 trucks**", "It will have **5**", "**8 short**", "loses $1,200",
+                   "$60 better", "took 2", "6 trucks × $60 = $360", "still 2 short"]:
+        assert phrase in text, phrase
